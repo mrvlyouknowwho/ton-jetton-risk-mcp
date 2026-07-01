@@ -1,0 +1,32 @@
+{
+  "name": "ton-jetton-risk-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for TON jetton (token) rug/honeypot risk screening — live on-chain risk score for any TON jetton, pay-per-call in USDT.",
+  "type": "module",
+  "bin": {
+    "ton-jetton-risk-mcp": "index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ton",
+    "jetton",
+    "rug-pull",
+    "honeypot",
+    "token-risk",
+    "crypto",
+    "web3"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^3.25.0"
+  }
+}
