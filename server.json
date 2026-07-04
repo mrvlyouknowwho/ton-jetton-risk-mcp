@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.mrvlyouknowwho/ton-jetton-risk-mcp",
+  "description": "Token rug/honeypot risk screening: EVM (7 chains, live sell simulation), Solana, TON. Free, keyless.",
+  "repository": {
+    "url": "https://github.com/mrvlyouknowwho/ton-jetton-risk-mcp",
+    "source": "github"
+  },
+  "version": "0.2.0",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/mrvlyouknowwho/ton-jetton-risk-mcp/releases/download/v0.2.0/ton-jetton-risk-mcp-0.2.0.mcpb",
+      "fileSha256": "53dc594f4e56e3561ae163f221d8edaee923fa900e6b929cd250d68c391b78a8",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}
