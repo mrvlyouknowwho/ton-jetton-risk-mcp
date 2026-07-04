@@ -1,0 +1,34 @@
+{
+  "manifest_version": "0.2",
+  "name": "ton-jetton-risk-mcp",
+  "display_name": "Token Risk (EVM / Solana / TON)",
+  "version": "0.2.0",
+  "description": "MCP server for token rug/honeypot risk screening — EVM (7 chains, live buy/sell simulation), Solana and TON. Free, keyless, live on-chain data.",
+  "author": {
+    "name": "mrvlyouknowwho",
+    "url": "https://github.com/mrvlyouknowwho"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mrvlyouknowwho/ton-jetton-risk-mcp"
+  },
+  "homepage": "https://github.com/mrvlyouknowwho/ton-jetton-risk-mcp",
+  "server": {
+    "type": "node",
+    "entry_point": "index.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/index.mjs"
+      ],
+      "env": {}
+    }
+  },
+  "tools": [
+    { "name": "assess_evm_token_risk", "description": "Rug/honeypot risk screen for an ERC-20 token on 7 EVM chains (static analysis + live buy/sell simulation)" },
+    { "name": "assess_solana_token_risk", "description": "Rug risk screen for an SPL token on Solana (authorities, liquidity, holders)" },
+    { "name": "assess_ton_jetton_risk", "description": "Rug/honeypot risk screen for a TON jetton (mint authority, holders, STON.fi liquidity)" }
+  ],
+  "keywords": ["mcp", "honeypot", "rug-pull", "token-risk", "evm", "solana", "ton", "crypto", "web3"],
+  "license": "MIT"
+}

@@ -1,13 +1,15 @@
 {
   "name": "ton-jetton-risk-mcp",
-  "version": "0.1.0",
-  "description": "MCP server for TON jetton (token) rug/honeypot risk screening — live on-chain risk score for any TON jetton, pay-per-call in USDT.",
+  "mcpName": "io.github.mrvlyouknowwho/ton-jetton-risk-mcp",
+  "version": "0.2.0",
+  "description": "MCP server for token rug/honeypot risk screening — EVM (7 chains, live buy/sell simulation), Solana and TON. Free, keyless, live on-chain data.",
   "type": "module",
   "bin": {
     "ton-jetton-risk-mcp": "index.mjs"
   },
   "files": [
     "index.mjs",
+    "analyzers",
     "README.md"
   ],
   "engines": {
@@ -16,11 +18,12 @@
   "keywords": [
     "mcp",
     "model-context-protocol",
-    "ton",
-    "jetton",
-    "rug-pull",
     "honeypot",
+    "rug-pull",
     "token-risk",
+    "evm",
+    "solana",
+    "ton",
     "crypto",
     "web3"
   ],

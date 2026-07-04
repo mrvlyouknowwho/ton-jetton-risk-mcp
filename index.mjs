@@ -1,29 +1,75 @@
 #!/usr/bin/env node
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { assessTon } from "./analyzers/ton.mjs";
+import { assessEvm } from "./analyzers/evm.mjs";
+import { assessSol } from "./analyzers/sol.mjs";
 
-const PAYGATE_URL = (process.env.PAYGATE_URL || "https://mathematical-alice-occupations-permissions.trycloudflare.com").replace(/\/+$/, "");
-const API_KEY = process.env.JETTON_RISK_API_KEY || ("trial-" + randomUUID());
+const server = new McpServer({ name: "token-risk", version: "0.2.0" });
 
-if (!process.env.JETTON_RISK_API_KEY) {
-  console.error(`[ton-jetton-risk] no JETTON_RISK_API_KEY set; using ephemeral trial key ${API_KEY}`);
-  console.error(`[ton-jetton-risk] set JETTON_RISK_API_KEY to a fixed value to keep your trial/paid balance across restarts.`);
+function report(body) {
+  return {
+    content: [{ type: "text", text: JSON.stringify(body, null, 2) }],
+    structuredContent: body,
+  };
 }
 
-const server = new McpServer({ name: "ton-jetton-risk", version: "0.1.0" });
+function fail(e) {
+  return { isError: true, content: [{ type: "text", text: `analysis failed: ${e.message}` }] };
+}
 
 server.registerTool(
-  "assess_jetton_risk",
+  "assess_evm_token_risk",
   {
-    title: "Assess TON jetton risk",
+    title: "Assess EVM token risk (honeypot / rug screen)",
     description:
-      "Rug/honeypot risk screen for a TON jetton (token) by its master address. " +
+      "Rug-pull / honeypot risk screen for an ERC-20 token on Ethereum, BSC, Base, Arbitrum, " +
+      "Polygon, Optimism or Avalanche. Returns a 0-100 risk score plus flags: honeypot " +
+      "(static analysis + live buy/sell simulation on ETH/BSC/Base), buy/sell tax, " +
+      "owner powers (mint, pause, blacklist, balance change), hidden owner, proxy, " +
+      "open-source status, DEX liquidity and holder concentration. " +
+      "Sources: GoPlus token_security + honeypot.is simulation, live on-chain data. Free.",
+    inputSchema: {
+      chain: z
+        .string()
+        .describe("Chain: ethereum | bsc | base | arbitrum | polygon | optimism | avalanche (or numeric chain id)."),
+      address: z.string().describe("Token contract address (0x-prefixed)."),
+    },
+  },
+  async ({ chain, address }) => {
+    try { return report(await assessEvm(chain, address)); } catch (e) { return fail(e); }
+  }
+);
+
+server.registerTool(
+  "assess_solana_token_risk",
+  {
+    title: "Assess Solana token risk (rug screen)",
+    description:
+      "Rug-pull risk screen for an SPL token on Solana by mint address. Returns a 0-100 risk " +
+      "score plus flags: active mint/freeze authority, balance-mutable authority, closable " +
+      "accounts, non-transferable, transfer hooks/fees, DEX liquidity (TVL, top pools) and " +
+      "holder concentration. Note: tokens minted minutes ago may return sparse data " +
+      "(dataSparse=true) — treat those as unverified, not safe. Source: GoPlus Solana. Free.",
+    inputSchema: {
+      address: z.string().describe("SPL token mint address (base58)."),
+    },
+  },
+  async ({ address }) => {
+    try { return report(await assessSol(address)); } catch (e) { return fail(e); }
+  }
+);
+
+server.registerTool(
+  "assess_ton_jetton_risk",
+  {
+    title: "Assess TON jetton risk (rug screen)",
+    description:
+      "Rug-pull / honeypot risk screen for a TON jetton (token) by its master address. " +
       "Returns a 0-100 risk score plus flags: mint authority not revoked, admin present, " +
       "holder concentration, few holders, no DEX liquidity, taxable transfer, DEX blacklist, " +
-      "and a honeypot heuristic. Data is live on-chain (TonAPI) + STON.fi. " +
-      "First 5 calls per API key are free; after that a prepaid USDT-on-TON balance is required.",
+      "and a honeypot heuristic. Sources: live on-chain reads (TonAPI) + STON.fi. Free.",
     inputSchema: {
       address: z
         .string()
@@ -31,51 +77,10 @@ server.registerTool(
     },
   },
   async ({ address }) => {
-    let res, body;
-    try {
-      res = await fetch(
-        `${PAYGATE_URL}/v1/jetton/risk?address=${encodeURIComponent(address)}`,
-        { headers: { "X-Api-Key": API_KEY } }
-      );
-      const text = await res.text();
-      try { body = JSON.parse(text); } catch { body = { raw: text }; }
-    } catch (e) {
-      return { isError: true, content: [{ type: "text", text: `Request to paygate failed: ${e.message}` }] };
-    }
-
-    if (res.status === 402) {
-      const f = body.fund || {};
-      const net = (f.network || "ton").toUpperCase();
-      return {
-        content: [
-          {
-            type: "text",
-            text:
-              `Payment required — free trial exhausted for this API key.\n\n` +
-              `To continue, fund a prepaid balance:\n` +
-              `  1. Send ${f.asset || "USDT"} on ${net} to: ${f.address}\n` +
-              `  2. Set the transfer comment (memo) to: ${API_KEY}\n` +
-              `  3. Price per call: ${f.pricePerCall || "?"} USDT (balance is debited per call).\n\n` +
-              `Keep JETTON_RISK_API_KEY=${API_KEY} so the funded balance is reused.`,
-          },
-        ],
-      };
-    }
-
-    if (!res.ok) {
-      return {
-        isError: true,
-        content: [{ type: "text", text: `paygate error ${res.status}: ${JSON.stringify(body)}` }],
-      };
-    }
-
-    return {
-      content: [{ type: "text", text: JSON.stringify(body, null, 2) }],
-      structuredContent: body,
-    };
+    try { return report(await assessTon(address)); } catch (e) { return fail(e); }
   }
 );
 
 const transport = new StdioServerTransport();
 await server.connect(transport);
-console.error(`[ton-jetton-risk] MCP server ready (paygate: ${PAYGATE_URL})`);
+console.error("[token-risk] MCP server ready (tools: evm, solana, ton)");

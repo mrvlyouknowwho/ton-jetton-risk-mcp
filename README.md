@@ -1,24 +1,21 @@
-# ton-jetton-risk-mcp
+# token-risk MCP (ton-jetton-risk-mcp)
 
-An [MCP](https://modelcontextprotocol.io) server that gives an AI agent a single tool to
-**screen any TON jetton (token) for rug-pull / honeypot risk** — live, on-chain.
+An [MCP](https://modelcontextprotocol.io) server that gives an AI agent tools to
+**screen any token for rug-pull / honeypot risk** — live, on-chain, free, no API keys.
 
-One call returns a 0–100 risk score plus concrete flags:
+Covers three ecosystems:
 
-- mint authority not revoked / admin still present
-- holder concentration (top-1 / top-10 %) and holder count
-- DEX liquidity (STON.fi): listed, price, liquidity tier
-- taxable transfer / DEX blacklist
-- a honeypot heuristic (precise sell-emulation on the roadmap)
+| tool | chains | what it checks |
+|------|--------|----------------|
+| `assess_evm_token_risk` | Ethereum, BSC, Base, Arbitrum, Polygon, Optimism, Avalanche | honeypot (static + **live buy/sell simulation** on ETH/BSC/Base), buy/sell tax, owner powers (mint / pause / blacklist / balance change), hidden owner, proxy, open source, DEX liquidity, holder concentration |
+| `assess_solana_token_risk` | Solana | mint / freeze authority, balance-mutable, closable accounts, transfer hooks & fees, DEX TVL + top pools, holder concentration; flags `dataSparse` for minutes-old mints |
+| `assess_ton_jetton_risk` | TON | mint authority not revoked, admin present, holder concentration, DEX liquidity & blacklist (STON.fi), taxable transfer, honeypot heuristic |
 
-Data comes from live on-chain reads (TonAPI) plus STON.fi. **The first 5 calls per API key are free;**
-after that a small prepaid USDT-on-TON balance is required (pay-per-call).
+Every tool returns a **0–100 risk score** plus concrete flags and the raw facts
+(taxes, holders, liquidity, owner) as structured JSON.
 
-## Tool
-
-| tool | input | output |
-|------|-------|--------|
-| `assess_jetton_risk` | `address`: TON jetton master address (friendly `EQ…`/`UQ…` form) | JSON risk report (`score`, `flags`, `holders`, `liquidity`, `honeypot`, …) |
+Data sources: GoPlus token_security, honeypot.is v2 simulation, TonAPI, STON.fi —
+all live reads, nothing cached, nothing invented.
 
 ## Install
 
@@ -29,33 +26,31 @@ No global install — run straight from GitHub with `npx`.
 ```json
 {
   "mcpServers": {
-    "ton-jetton-risk": {
+    "token-risk": {
       "command": "npx",
-      "args": ["-y", "github:mrvlyouknowwho/ton-jetton-risk-mcp"],
-      "env": {
-        "JETTON_RISK_API_KEY": "pick-any-string-for-your-free-trial"
-      }
+      "args": ["-y", "github:mrvlyouknowwho/ton-jetton-risk-mcp"]
     }
   }
 }
 ```
 
-**Cursor** (`~/.cursor/mcp.json`) uses the same `mcpServers` block.
+Works the same in any MCP client (Cursor, Windsurf, VS Code, …).
 
-Then ask your agent: *"Assess the rug risk of TON jetton `EQ…`."*
+Optional env: `TONAPI_KEY` — a [tonapi.io](https://tonapi.io) key raises TON rate limits (works fine without).
 
-## Configuration
+## Example
 
-| env var | default | meaning |
-|---------|---------|---------|
-| `JETTON_RISK_API_KEY` | random ephemeral `trial-…` | your key. Keep it fixed to preserve your trial/paid balance across restarts. |
-| `PAYGATE_URL` | current public endpoint | override to point at a self-hosted paygate. |
+> "Is `0x4ed4E862860beD51a9570b96d89aF5E1B0Efefed` on Base safe to buy?"
 
-## Paying (after the free trial)
+The agent calls `assess_evm_token_risk` and gets back score `0`, a passing live
+sell simulation, taxes `0/0`, open-source contract, deep liquidity — with every
+flag it would have raised if any of that were off.
 
-When the trial is exhausted the tool returns funding instructions: send USDT on **TON** to the
-address it prints, with the **transfer comment (memo) set to your API key**. Your balance is then
-debited per call. TON and TRON USDT are different networks — use the address the tool gives you.
+## Related
+
+- HTTP pay-per-call version of the same analyzers (x402, USDC): `https://213-165-37-71.sslip.io/v1/evm/token/risk` · `/v1/jetton/risk` — machine-readable schema at [`/openapi.json`](https://213-165-37-71.sslip.io/openapi.json)
+- Web checker (browser, free): https://mrvlyouknowwho.github.io/ruglens/
+- Telegram: [@RugLens_bot](https://t.me/RugLens_bot)
 
 ## License
 

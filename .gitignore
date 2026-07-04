@@ -1,2 +1,4 @@
 node_modules/
 package-lock.json
+ton-jetton-risk-mcp.mcpb
+*.mcpb
